@@ -1,0 +1,3321 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>銀行中期経営計画比較分析ツール</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background-color: #0e1117;
+        color: #fafafa;
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+      }
+
+      /* ヘッダー */
+      .header {
+        text-align: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #262730;
+      }
+
+      .header h1 {
+        color: #ff6b6b;
+        margin-bottom: 0.5rem;
+        font-size: 2.2rem;
+      }
+
+      .header p {
+        color: #fafafa;
+        opacity: 0.8;
+      }
+
+      /* サイドバー */
+      .sidebar {
+        background-color: #262730;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+      }
+
+      .sidebar h3 {
+        color: #ff6b6b;
+        margin-bottom: 1rem;
+      }
+
+      .filter-group {
+        margin-bottom: 1.5rem;
+      }
+
+      .filter-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #fafafa;
+      }
+
+      .selectbox {
+        width: 100%;
+        padding: 0.75rem;
+        background-color: #0e1117;
+        border: 1px solid #464852;
+        border-radius: 5px;
+        color: #fafafa;
+      }
+
+      /* 銀行選択 */
+      .bank-category-tabs {
+        display: flex;
+        margin-bottom: 1rem;
+        background-color: #1a1d23;
+        border-radius: 8px;
+        padding: 0.3rem;
+        gap: 0.3rem;
+      }
+
+      .category-tab {
+        flex: 1;
+        padding: 0.7rem;
+        text-align: center;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: #fafafa;
+        border: none;
+        background: transparent;
+        font-size: 0.8rem;
+      }
+
+      .category-tab.active {
+        background-color: #ff6b6b;
+        color: #ffffff;
+      }
+
+      .bank-selection {
+        max-height: 250px;
+        overflow-y: auto;
+        border: 1px solid #464852;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .bank-group {
+        margin-bottom: 1.5rem;
+      }
+
+      .group-title {
+        color: #ff6b6b;
+        margin-bottom: 0.8rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid #464852;
+        padding-bottom: 0.5rem;
+      }
+
+      .checkbox-item {
+        display: flex;
+        align-items: center;
+        padding: 0.6rem 0;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+        border-radius: 4px;
+        position: relative;
+      }
+
+      .checkbox-item:hover {
+        background-color: rgba(255, 107, 107, 0.1);
+      }
+
+      .checkbox-item input[type="checkbox"] {
+        opacity: 0;
+        position: absolute;
+      }
+
+      .checkmark {
+        width: 18px;
+        height: 18px;
+        background-color: #464852;
+        border-radius: 3px;
+        margin-right: 0.8rem;
+        position: relative;
+        transition: all 0.3s ease;
+      }
+
+      .checkbox-item input[type="checkbox"]:checked + .checkmark {
+        background-color: #00d4aa;
+      }
+
+      .checkbox-item input[type="checkbox"]:checked + .checkmark::after {
+        content: "✓";
+        position: absolute;
+        color: white;
+        font-size: 12px;
+        font-weight: bold;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+
+      .selection-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8rem;
+        background-color: #1a1d23;
+        border-radius: 6px;
+        margin-bottom: 1rem;
+      }
+
+      .selected-count {
+        color: #00d4aa;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      .clear-selection {
+        background: none;
+        border: 1px solid #ff6b6b;
+        color: #ff6b6b;
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.75rem;
+        transition: all 0.3s ease;
+      }
+
+      .clear-selection:hover {
+        background-color: #ff6b6b;
+        color: white;
+      }
+
+      /* メトリクスカード */
+      .metric-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .metric-card {
+        background-color: #262730;
+        padding: 1.5rem;
+        border-radius: 10px;
+        text-align: center;
+        border-left: 4px solid #ff6b6b;
+      }
+
+      .metric-card h4 {
+        color: #fafafa;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .metric-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #00d4aa;
+        margin-bottom: 0.3rem;
+      }
+
+      .metric-change {
+        font-size: 0.8rem;
+        opacity: 0.7;
+      }
+
+      /* タブ */
+      .tabs {
+        display: flex;
+        margin-bottom: 2rem;
+        background-color: #262730;
+        border-radius: 10px;
+        padding: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .tab {
+        flex: 1;
+        padding: 1rem;
+        text-align: center;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: #fafafa;
+        border: none;
+        background: transparent;
+        min-width: 120px;
+      }
+
+      .tab.active {
+        background-color: #ff6b6b;
+        color: #ffffff;
+      }
+
+      /* メインコンテンツ */
+      .main-content {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+      }
+
+      .chart-container {
+        background-color: #262730;
+        padding: 1.5rem;
+        border-radius: 10px;
+      }
+
+      .chart-title {
+        color: #fafafa;
+        margin-bottom: 1rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+      }
+
+      /* 共通のタブコンテンツ */
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      /* 棒グラフスタイル */
+      .bar-chart {
+        padding: 1rem;
+      }
+
+      .bar-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .bar-label {
+        min-width: 120px;
+        font-size: 0.9rem;
+        color: #fafafa;
+      }
+
+      .bar-wrapper {
+        flex: 1;
+        position: relative;
+        height: 30px;
+        background-color: #1a1d23;
+        border-radius: 15px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 1rem;
+        color: white;
+        font-weight: bold;
+        font-size: 0.85rem;
+        transition: width 0.8s ease;
+      }
+
+      /* 戦略マッピング */
+      .strategy-map {
+        position: relative;
+        height: 400px;
+        background: linear-gradient(
+          to bottom right,
+          #1a1d23 0%,
+          #262730 50%,
+          #1a1d23 100%
+        );
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .strategy-axis {
+        position: absolute;
+        background-color: #464852;
+      }
+
+      .axis-x {
+        bottom: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+      }
+
+      .axis-y {
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+      }
+
+      .axis-label {
+        position: absolute;
+        font-size: 0.85rem;
+        color: #d1d5db;
+      }
+
+      .axis-label.top {
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .axis-label.bottom {
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .axis-label.left {
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .axis-label.right {
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .strategy-point {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      }
+
+      .strategy-point:hover {
+        transform: scale(1.1);
+        z-index: 10;
+      }
+
+      .strategy-tooltip {
+        position: absolute;
+        background-color: #1a1d23;
+        color: #fafafa;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-10px);
+        transition: all 0.3s ease;
+        white-space: nowrap;
+        z-index: 100;
+      }
+
+      .strategy-point:hover .strategy-tooltip {
+        opacity: 1;
+        transform: translateY(-40px);
+      }
+
+      /* 比較テーブル */
+      .comparison-table {
+        background-color: #262730;
+        padding: 1.5rem;
+        border-radius: 10px;
+        overflow-x: auto;
+        margin-bottom: 2rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #464852;
+      }
+
+      th {
+        background-color: #1f2937;
+        color: #ff6b6b;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+      }
+
+      td {
+        color: #fafafa;
+      }
+
+      .bank-mufg {
+        color: #e74c3c;
+      }
+      .bank-mizuho {
+        color: #3498db;
+      }
+      .bank-smbc {
+        color: #2ecc71;
+      }
+      .bank-chiba {
+        color: #f39c12;
+      }
+      .bank-yokohama {
+        color: #9b59b6;
+      }
+      .bank-shizuoka {
+        color: #1abc9c;
+      }
+      .bank-fukuoka {
+        color: #e67e22;
+      }
+
+      /* AI分析セクション */
+      .ai-analysis-section {
+        margin: 2rem 0;
+      }
+
+      .section-title {
+        color: #ff6b6b;
+        margin-bottom: 1.5rem;
+        font-size: 1.6rem;
+        text-align: center;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #ff6b6b;
+      }
+
+      .analysis-tabs {
+        display: flex;
+        background-color: #262730;
+        border-radius: 10px;
+        padding: 0.5rem;
+        margin-bottom: 1.5rem;
+        gap: 0.2rem;
+        flex-wrap: wrap;
+      }
+
+      .analysis-tab {
+        flex: 1;
+        padding: 0.8rem;
+        text-align: center;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: #fafafa;
+        border: none;
+        background: transparent;
+        font-size: 0.85rem;
+        font-weight: 500;
+        min-width: 100px;
+      }
+
+      .analysis-tab.active {
+        background-color: #ff6b6b;
+        color: #ffffff;
+      }
+
+      .analysis-content {
+        display: none;
+      }
+
+      .analysis-content.active {
+        display: block;
+      }
+
+      /* ダッシュボード */
+      .dashboard {
+        background-color: #1a1d23;
+        padding: 1.5rem;
+        border-radius: 12px;
+      }
+
+      .dashboard h4 {
+        color: #fafafa;
+        margin-bottom: 1rem;
+        text-align: center;
+        font-size: 1.3rem;
+      }
+
+      .dashboard-subtitle {
+        text-align: center;
+        color: #d1d5db;
+        margin-bottom: 1.5rem;
+        font-size: 0.95rem;
+      }
+
+      /* レポート出力セクション */
+      .report-section {
+        background: linear-gradient(135deg, #1a1d23 0%, #262730 100%);
+        padding: 2rem;
+        border-radius: 15px;
+        margin-top: 2rem;
+        border: 1px solid #464852;
+      }
+
+      .report-header {
+        text-align: center;
+        margin-bottom: 2rem;
+      }
+
+      .report-header h3 {
+        color: #ff6b6b;
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .report-header p {
+        color: #d1d5db;
+      }
+
+      .download-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+      }
+
+      .download-btn {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-family: inherit;
+        text-align: left;
+        gap: 0.75rem;
+      }
+
+      .download-btn.primary {
+        background: linear-gradient(135deg, #00d4aa, #00b894);
+        color: white;
+      }
+
+      .download-btn.secondary {
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        color: white;
+      }
+
+      .download-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn-icon {
+        font-size: 1.3rem;
+      }
+
+      .btn-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+      }
+
+      .btn-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      .btn-desc {
+        font-size: 0.75rem;
+        opacity: 0.8;
+      }
+
+      /* AI分析の詳細スタイル */
+      .strategy-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+      }
+
+      .strategy-card {
+        background-color: #262730;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #464852;
+      }
+
+      .strategy-header {
+        padding: 1rem;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .strategy-header.mufg {
+        background-color: #e74c3c;
+      }
+      .strategy-header.mizuho {
+        background-color: #3498db;
+      }
+      .strategy-header.smbc {
+        background-color: #2ecc71;
+      }
+      .strategy-header.success {
+        background-color: #00d4aa;
+      }
+      .strategy-header.warning {
+        background-color: #ff6b6b;
+      }
+      .strategy-header.info {
+        background-color: #3498db;
+      }
+
+      .strategy-score {
+        background-color: rgba(255, 255, 255, 0.2);
+        padding: 0.3rem 0.8rem;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: bold;
+      }
+
+      .strategy-content {
+        padding: 1.5rem;
+      }
+
+      .metrics-grid {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .metric-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .metric-label {
+        min-width: 80px;
+        font-size: 0.85rem;
+        color: #d1d5db;
+      }
+
+      .progress-bar {
+        flex: 1;
+        height: 6px;
+        background-color: #464852;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #00d4aa, #00b894);
+        transition: width 0.3s ease;
+      }
+
+      .metric-score {
+        min-width: 35px;
+        text-align: right;
+        font-weight: bold;
+        color: #00d4aa;
+        font-size: 0.85rem;
+      }
+
+      /* 情報カード */
+      .info-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+
+      .info-card {
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 4px solid;
+      }
+
+      .info-card.success {
+        background-color: rgba(0, 212, 170, 0.1);
+        border-left-color: #00d4aa;
+      }
+
+      .info-card.warning {
+        background-color: rgba(255, 107, 107, 0.1);
+        border-left-color: #ff6b6b;
+      }
+
+      .info-card.info {
+        background-color: rgba(52, 152, 219, 0.1);
+        border-left-color: #3498db;
+      }
+
+      .info-card h6 {
+        color: #fafafa;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .info-card p {
+        color: #d1d5db;
+        font-size: 0.85rem;
+        margin: 0;
+      }
+
+      /* 規模別比較のスタイル */
+      .scale-comparison {
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      .scale-group {
+        background-color: #1a1d23;
+        border-radius: 10px;
+        padding: 1.5rem;
+      }
+
+      .scale-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        color: #ff6b6b;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+
+      /* 地域戦略のスタイル */
+      .regional-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .regional-card {
+        background-color: #262730;
+        border-radius: 10px;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .regional-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+      }
+
+      .regional-card.tokyo::before {
+        background: linear-gradient(90deg, #e74c3c, #c0392b);
+      }
+      .regional-card.chiba::before {
+        background: linear-gradient(90deg, #f39c12, #d68910);
+      }
+      .regional-card.kanagawa::before {
+        background: linear-gradient(90deg, #9b59b6, #8e44ad);
+      }
+      .regional-card.shizuoka::before {
+        background: linear-gradient(90deg, #1abc9c, #16a085);
+      }
+      .regional-card.fukuoka::before {
+        background: linear-gradient(90deg, #e67e22, #d35400);
+      }
+
+      .regional-bank-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #fafafa;
+      }
+
+      .regional-metrics {
+        display: grid;
+        gap: 0.8rem;
+      }
+
+      .regional-metric {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #464852;
+      }
+
+      .regional-metric:last-child {
+        border-bottom: none;
+      }
+
+      .regional-metric-label {
+        color: #d1d5db;
+        font-size: 0.85rem;
+      }
+
+      .regional-metric-value {
+        color: #00d4aa;
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+
+      /* リスク分析のスタイル */
+      .risk-matrix {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .risk-cell {
+        aspect-ratio: 1;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .risk-cell.low {
+        background: linear-gradient(135deg, #00d4aa, #00b894);
+      }
+
+      .risk-cell.medium {
+        background: linear-gradient(135deg, #f39c12, #e67e22);
+      }
+
+      .risk-cell.high {
+        background: linear-gradient(135deg, #ff6b6b, #e74c3c);
+      }
+
+      .risk-cell:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+
+      .risk-icon {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .risk-label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: white;
+      }
+
+      .risk-value {
+        font-size: 0.75rem;
+        opacity: 0.9;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- ヘッダー -->
+      <div class="header">
+        <h1>🏦 銀行中期経営計画比較分析ツール</h1>
+        <p>メガバンク・地方銀行の戦略・財務目標を横断比較分析</p>
+      </div>
+
+      <!-- サイドバー -->
+      <div class="sidebar">
+        <h3>📊 分析設定</h3>
+
+        <div class="filter-group">
+          <label>対象計画期間</label>
+          <select class="selectbox">
+            <option>2024-2026年度 中期経営計画</option>
+            <option>2021-2023年度 中期経営計画</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>銀行カテゴリ選択</label>
+          <div class="bank-category-tabs">
+            <button class="category-tab active" data-category="all">
+              全選択
+            </button>
+            <button class="category-tab" data-category="mega">
+              メガバンク
+            </button>
+            <button class="category-tab" data-category="regional">
+              地方銀行
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label>比較対象銀行 (複数選択可)</label>
+          <div class="bank-selection">
+            <div class="bank-group">
+              <h5 class="group-title">メガバンク</h5>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  checked
+                  class="bank-checkbox"
+                  data-bank="mufg"
+                />
+                <span class="checkmark"></span>
+                三菱UFJフィナンシャルグループ
+              </label>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  checked
+                  class="bank-checkbox"
+                  data-bank="mizuho"
+                />
+                <span class="checkmark"></span>
+                みずほフィナンシャルグループ
+              </label>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  checked
+                  class="bank-checkbox"
+                  data-bank="smbc"
+                />
+                <span class="checkmark"></span>
+                SMBCフィナンシャルグループ
+              </label>
+            </div>
+
+            <div class="bank-group">
+              <h5 class="group-title">有力地方銀行</h5>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  class="bank-checkbox"
+                  data-bank="chiba"
+                />
+                <span class="checkmark"></span>
+                千葉銀行
+              </label>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  class="bank-checkbox"
+                  data-bank="yokohama"
+                />
+                <span class="checkmark"></span>
+                横浜銀行
+              </label>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  class="bank-checkbox"
+                  data-bank="shizuoka"
+                />
+                <span class="checkmark"></span>
+                静岡銀行
+              </label>
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  class="bank-checkbox"
+                  data-bank="fukuoka"
+                />
+                <span class="checkmark"></span>
+                福岡銀行
+              </label>
+            </div>
+          </div>
+
+          <div class="selection-summary">
+            <span class="selected-count">選択中: 3銀行</span>
+            <button class="clear-selection">全解除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- メトリクスカード -->
+      <div class="metric-cards">
+        <div class="metric-card">
+          <h4>平均ROE目標</h4>
+          <div class="metric-value">6.8%</div>
+          <div class="metric-change">メガ: 8.2% / 地方: 4.9%</div>
+        </div>
+        <div class="metric-card">
+          <h4>DX投資総額</h4>
+          <div class="metric-value">1.5兆円</div>
+          <div class="metric-change">全選択銀行合計（3年間）</div>
+        </div>
+        <div class="metric-card">
+          <h4>分析対象銀行数</h4>
+          <div class="metric-value">7行</div>
+          <div class="metric-change">メガ3行 + 地方4行</div>
+        </div>
+      </div>
+
+      <!-- タブ -->
+      <div class="tabs">
+        <button class="tab active" data-tab="financial">財務目標比較</button>
+        <button class="tab" data-tab="strategy">戦略分析</button>
+        <button class="tab" data-tab="scale">規模別比較</button>
+        <button class="tab" data-tab="regional">地域戦略</button>
+        <button class="tab" data-tab="risk">リスク分析</button>
+      </div>
+
+      <!-- 財務目標比較タブ -->
+      <div class="tab-content active" id="financial-tab">
+        <div class="main-content">
+          <div class="chart-container">
+            <h3 class="chart-title">ROE目標値比較</h3>
+            <div class="bar-chart">
+              <div class="bar-item">
+                <span class="bar-label bank-mizuho">みずほ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 85%;
+                      background: linear-gradient(90deg, #3498db, #2980b9);
+                    "
+                  >
+                    8.5%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-mufg">三菱UFJ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 80%;
+                      background: linear-gradient(90deg, #e74c3c, #c0392b);
+                    "
+                  >
+                    8.0%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-smbc">SMBC</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 80%;
+                      background: linear-gradient(90deg, #2ecc71, #27ae60);
+                    "
+                  >
+                    8.0%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-yokohama">横浜銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 52%;
+                      background: linear-gradient(90deg, #9b59b6, #8e44ad);
+                    "
+                  >
+                    5.2%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-chiba">千葉銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 45%;
+                      background: linear-gradient(90deg, #f39c12, #d68910);
+                    "
+                  >
+                    4.5%
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <h3 class="chart-title">OHR（経費率）目標比較</h3>
+            <div class="bar-chart">
+              <div class="bar-item">
+                <span class="bar-label bank-smbc">SMBC</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 52%;
+                      background: linear-gradient(90deg, #2ecc71, #27ae60);
+                    "
+                  >
+                    52%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-mufg">三菱UFJ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 55%;
+                      background: linear-gradient(90deg, #e74c3c, #c0392b);
+                    "
+                  >
+                    55%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-mizuho">みずほ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 57%;
+                      background: linear-gradient(90deg, #3498db, #2980b9);
+                    "
+                  >
+                    57%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-yokohama">横浜銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 65%;
+                      background: linear-gradient(90deg, #9b59b6, #8e44ad);
+                    "
+                  >
+                    65%
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-chiba">千葉銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 68%;
+                      background: linear-gradient(90deg, #f39c12, #d68910);
+                    "
+                  >
+                    68%
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 比較テーブル -->
+        <div class="comparison-table">
+          <h3 class="chart-title">主要KPI目標値一覧</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>指標項目</th>
+                <th class="bank-mufg">三菱UFJ</th>
+                <th class="bank-mizuho">みずほ</th>
+                <th class="bank-smbc">SMBC</th>
+                <th class="bank-chiba">千葉銀行</th>
+                <th class="bank-yokohama">横浜銀行</th>
+                <th>業界平均</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>ROE目標（%）</td>
+                <td class="bank-mufg">8.0</td>
+                <td class="bank-mizuho">8.5</td>
+                <td class="bank-smbc">8.0</td>
+                <td class="bank-chiba">4.5</td>
+                <td class="bank-yokohama">5.2</td>
+                <td>6.8</td>
+              </tr>
+              <tr>
+                <td>自己資本比率（%）</td>
+                <td class="bank-mufg">12.0</td>
+                <td class="bank-mizuho">12.5</td>
+                <td class="bank-smbc">11.8</td>
+                <td class="bank-chiba">9.8</td>
+                <td class="bank-yokohama">10.2</td>
+                <td>11.3</td>
+              </tr>
+              <tr>
+                <td>OHR目標（%）</td>
+                <td class="bank-mufg">55.0</td>
+                <td class="bank-mizuho">57.0</td>
+                <td class="bank-smbc">52.0</td>
+                <td class="bank-chiba">68.0</td>
+                <td class="bank-yokohama">65.0</td>
+                <td>59.4</td>
+              </tr>
+              <tr>
+                <td>年間DX投資（億円）</td>
+                <td class="bank-mufg">6,000</td>
+                <td class="bank-mizuho">4,000</td>
+                <td class="bank-smbc">5,000</td>
+                <td class="bank-chiba">150</td>
+                <td class="bank-yokohama">200</td>
+                <td>3,070</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 戦略分析タブ -->
+      <div class="tab-content" id="strategy-tab">
+        <div class="main-content">
+          <div class="chart-container" style="grid-column: 1 / -1">
+            <h3 class="chart-title">戦略重点分野マッピング</h3>
+            <div class="strategy-map">
+              <div class="axis-x strategy-axis"></div>
+              <div class="axis-y strategy-axis"></div>
+              <span class="axis-label top">デジタル化重視</span>
+              <span class="axis-label bottom">伝統業務重視</span>
+              <span class="axis-label left">国内重視</span>
+              <span class="axis-label right">グローバル重視</span>
+
+              <div
+                class="strategy-point bank-mufg"
+                style="
+                  top: 20%;
+                  right: 15%;
+                  background: linear-gradient(135deg, #e74c3c, #c0392b);
+                "
+              >
+                三菱UFJ
+                <div class="strategy-tooltip">グローバル×デジタル戦略</div>
+              </div>
+              <div
+                class="strategy-point bank-smbc"
+                style="
+                  top: 25%;
+                  right: 30%;
+                  background: linear-gradient(135deg, #2ecc71, #27ae60);
+                "
+              >
+                SMBC
+                <div class="strategy-tooltip">バランス型成長戦略</div>
+              </div>
+              <div
+                class="strategy-point bank-mizuho"
+                style="
+                  top: 35%;
+                  left: 35%;
+                  background: linear-gradient(135deg, #3498db, #2980b9);
+                "
+              >
+                みずほ
+                <div class="strategy-tooltip">国内デジタル強化</div>
+              </div>
+              <div
+                class="strategy-point bank-chiba"
+                style="
+                  bottom: 25%;
+                  left: 20%;
+                  background: linear-gradient(135deg, #f39c12, #d68910);
+                "
+              >
+                千葉銀
+                <div class="strategy-tooltip">地域密着型戦略</div>
+              </div>
+              <div
+                class="strategy-point bank-yokohama"
+                style="
+                  bottom: 30%;
+                  left: 30%;
+                  background: linear-gradient(135deg, #9b59b6, #8e44ad);
+                "
+              >
+                横浜銀
+                <div class="strategy-tooltip">首都圏特化戦略</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="strategy-grid">
+          <div class="strategy-card">
+            <div class="strategy-header mufg">
+              <h5>三菱UFJ - グローバル金融グループ戦略</h5>
+              <span class="strategy-score">85/100</span>
+            </div>
+            <div class="strategy-content">
+              <h6 style="color: #fafafa; margin-bottom: 1rem">重点戦略領域</h6>
+              <div style="display: grid; gap: 0.75rem">
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(231, 76, 60, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #e74c3c">🌏 アジア戦略</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    ASEANでの買収加速、現地法人化推進
+                  </p>
+                </div>
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(231, 76, 60, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #e74c3c">💻 デジタルシフト</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    次世代バンキングアプリへ1.8兆円投資
+                  </p>
+                </div>
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(231, 76, 60, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #e74c3c">🏢 法人ソリューション</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    大企業向け決済・CMS強化
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="strategy-card">
+            <div class="strategy-header smbc">
+              <h5>SMBC - 効率経営×成長投資戦略</h5>
+              <span class="strategy-score">91/100</span>
+            </div>
+            <div class="strategy-content">
+              <h6 style="color: #fafafa; margin-bottom: 1rem">重点戦略領域</h6>
+              <div style="display: grid; gap: 0.75rem">
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(46, 204, 113, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #2ecc71">⚡ 業務効率化</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    AI活用でOHR52%達成（業界最高水準）
+                  </p>
+                </div>
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(46, 204, 113, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #2ecc71">🏦 リテール変革</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    店舗削減×デジタルチャネル強化
+                  </p>
+                </div>
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(46, 204, 113, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #2ecc71">🌱 サステナブル金融</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    グリーンファイナンス10兆円目標
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="strategy-card">
+            <div class="strategy-header mizuho">
+              <h5>みずほ - 顧客軸×デジタル変革戦略</h5>
+              <span class="strategy-score">78/100</span>
+            </div>
+            <div class="strategy-content">
+              <h6 style="color: #fafafa; margin-bottom: 1rem">重点戦略領域</h6>
+              <div style="display: grid; gap: 0.75rem">
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(52, 152, 219, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #3498db">🔧 基盤再構築</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    次期システム移行完了後の攻勢
+                  </p>
+                </div>
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(52, 152, 219, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #3498db">👥 One MIZUHO戦略</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    銀信証一体でのソリューション提供
+                  </p>
+                </div>
+                <div
+                  style="
+                    padding: 0.5rem;
+                    background-color: rgba(52, 152, 219, 0.1);
+                    border-radius: 6px;
+                  "
+                >
+                  <span style="color: #3498db">💳 キャッシュレス</span>
+                  <p
+                    style="
+                      font-size: 0.8rem;
+                      color: #d1d5db;
+                      margin-top: 0.3rem;
+                    "
+                  >
+                    J-Coin Pay拡大、決済プラットフォーム構築
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 規模別比較タブ -->
+      <div class="tab-content" id="scale-tab">
+        <div class="scale-comparison">
+          <div class="scale-group">
+            <h3 class="scale-header">
+              <span>🏢</span>
+              <span>メガバンクグループ</span>
+            </h3>
+            <div class="main-content">
+              <div class="chart-container">
+                <h4 class="chart-title">総資産規模（兆円）</h4>
+                <div class="bar-chart">
+                  <div class="bar-item">
+                    <span class="bar-label bank-mufg">三菱UFJ</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 100%;
+                          background: linear-gradient(90deg, #e74c3c, #c0392b);
+                        "
+                      >
+                        386.8
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-mizuho">みずほ</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 58%;
+                          background: linear-gradient(90deg, #3498db, #2980b9);
+                        "
+                      >
+                        224.2
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-smbc">SMBC</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 64%;
+                          background: linear-gradient(90deg, #2ecc71, #27ae60);
+                        "
+                      >
+                        249.7
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-container">
+                <h4 class="chart-title">従業員数（千人）</h4>
+                <div class="bar-chart">
+                  <div class="bar-item">
+                    <span class="bar-label bank-mufg">三菱UFJ</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 100%;
+                          background: linear-gradient(90deg, #e74c3c, #c0392b);
+                        "
+                      >
+                        138
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-smbc">SMBC</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 73%;
+                          background: linear-gradient(90deg, #2ecc71, #27ae60);
+                        "
+                      >
+                        101
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-mizuho">みずほ</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 40%;
+                          background: linear-gradient(90deg, #3498db, #2980b9);
+                        "
+                      >
+                        55
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="scale-group">
+            <h3 class="scale-header">
+              <span>🏪</span>
+              <span>地方銀行グループ</span>
+            </h3>
+            <div class="main-content">
+              <div class="chart-container">
+                <h4 class="chart-title">総資産規模（兆円）</h4>
+                <div class="bar-chart">
+                  <div class="bar-item">
+                    <span class="bar-label bank-yokohama">横浜銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 100%;
+                          background: linear-gradient(90deg, #9b59b6, #8e44ad);
+                        "
+                      >
+                        19.8
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-chiba">千葉銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 90%;
+                          background: linear-gradient(90deg, #f39c12, #d68910);
+                        "
+                      >
+                        17.8
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-shizuoka">静岡銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 80%;
+                          background: linear-gradient(90deg, #1abc9c, #16a085);
+                        "
+                      >
+                        15.9
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-fukuoka">福岡銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 68%;
+                          background: linear-gradient(90deg, #e67e22, #d35400);
+                        "
+                      >
+                        13.5
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-container">
+                <h4 class="chart-title">店舗効率（預金/店舗数）</h4>
+                <div class="bar-chart">
+                  <div class="bar-item">
+                    <span class="bar-label bank-shizuoka">静岡銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 100%;
+                          background: linear-gradient(90deg, #1abc9c, #16a085);
+                        "
+                      >
+                        1,250億円
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-yokohama">横浜銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 88%;
+                          background: linear-gradient(90deg, #9b59b6, #8e44ad);
+                        "
+                      >
+                        1,100億円
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-chiba">千葉銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 80%;
+                          background: linear-gradient(90deg, #f39c12, #d68910);
+                        "
+                      >
+                        1,000億円
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bar-item">
+                    <span class="bar-label bank-fukuoka">福岡銀行</span>
+                    <div class="bar-wrapper">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 72%;
+                          background: linear-gradient(90deg, #e67e22, #d35400);
+                        "
+                      >
+                        900億円
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 地域戦略タブ -->
+      <div class="tab-content" id="regional-tab">
+        <div class="regional-grid">
+          <div class="regional-card tokyo">
+            <div class="regional-bank-name bank-mufg">
+              🏙️ 東京都 - 三菱UFJ（本店）
+            </div>
+            <div class="regional-metrics">
+              <div class="regional-metric">
+                <span class="regional-metric-label">都内シェア</span>
+                <span class="regional-metric-value">28.5%</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">法人取引先数</span>
+                <span class="regional-metric-value">185,000社</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">店舗数</span>
+                <span class="regional-metric-value">312店</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">重点戦略</span>
+                <span class="regional-metric-value">スタートアップ支援</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="regional-card chiba">
+            <div class="regional-bank-name bank-chiba">
+              🏖️ 千葉県 - 千葉銀行
+            </div>
+            <div class="regional-metrics">
+              <div class="regional-metric">
+                <span class="regional-metric-label">県内シェア</span>
+                <span class="regional-metric-value">41.2%</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">農業融資</span>
+                <span class="regional-metric-value">850億円</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">店舗数</span>
+                <span class="regional-metric-value">182店</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">重点戦略</span>
+                <span class="regional-metric-value">成田空港周辺開発</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="regional-card kanagawa">
+            <div class="regional-bank-name bank-yokohama">
+              🌊 神奈川県 - 横浜銀行
+            </div>
+            <div class="regional-metrics">
+              <div class="regional-metric">
+                <span class="regional-metric-label">県内シェア</span>
+                <span class="regional-metric-value">35.8%</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">住宅ローン残高</span>
+                <span class="regional-metric-value">3.2兆円</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">店舗数</span>
+                <span class="regional-metric-value">205店</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">重点戦略</span>
+                <span class="regional-metric-value">みなとみらい開発</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="regional-card shizuoka">
+            <div class="regional-bank-name bank-shizuoka">
+              🗻 静岡県 - 静岡銀行
+            </div>
+            <div class="regional-metrics">
+              <div class="regional-metric">
+                <span class="regional-metric-label">県内シェア</span>
+                <span class="regional-metric-value">38.4%</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">製造業向け融資</span>
+                <span class="regional-metric-value">1.8兆円</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">店舗数</span>
+                <span class="regional-metric-value">171店</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">重点戦略</span>
+                <span class="regional-metric-value">自動車産業支援</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="regional-card fukuoka">
+            <div class="regional-bank-name bank-fukuoka">
+              🏯 福岡県 - 福岡銀行
+            </div>
+            <div class="regional-metrics">
+              <div class="regional-metric">
+                <span class="regional-metric-label">九州内シェア</span>
+                <span class="regional-metric-value">22.3%</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">アジア関連融資</span>
+                <span class="regional-metric-value">2,800億円</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">店舗数</span>
+                <span class="regional-metric-value">159店</span>
+              </div>
+              <div class="regional-metric">
+                <span class="regional-metric-label">重点戦略</span>
+                <span class="regional-metric-value">アジアゲートウェイ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- リスク分析タブ -->
+      <div class="tab-content" id="risk-tab">
+        <h3 class="chart-title" style="text-align: center; margin-bottom: 2rem">
+          リスクマトリクス分析
+        </h3>
+        <div class="risk-matrix">
+          <div class="risk-cell low">
+            <div class="risk-icon">🛡️</div>
+            <div class="risk-label">信用リスク</div>
+            <div class="risk-value">低リスク</div>
+          </div>
+          <div class="risk-cell medium">
+            <div class="risk-icon">💹</div>
+            <div class="risk-label">市場リスク</div>
+            <div class="risk-value">中リスク</div>
+          </div>
+          <div class="risk-cell high">
+            <div class="risk-icon">💻</div>
+            <div class="risk-label">システムリスク</div>
+            <div class="risk-value">高リスク</div>
+          </div>
+          <div class="risk-cell medium">
+            <div class="risk-icon">🌍</div>
+            <div class="risk-label">地政学リスク</div>
+            <div class="risk-value">中リスク</div>
+          </div>
+          <div class="risk-cell low">
+            <div class="risk-icon">💰</div>
+            <div class="risk-label">流動性リスク</div>
+            <div class="risk-value">低リスク</div>
+          </div>
+          <div class="risk-cell high">
+            <div class="risk-icon">🌡️</div>
+            <div class="risk-label">気候変動リスク</div>
+            <div class="risk-value">高リスク</div>
+          </div>
+          <div class="risk-cell low">
+            <div class="risk-icon">⚖️</div>
+            <div class="risk-label">コンプライアンス</div>
+            <div class="risk-value">低リスク</div>
+          </div>
+          <div class="risk-cell medium">
+            <div class="risk-icon">🏭</div>
+            <div class="risk-label">オペレーショナル</div>
+            <div class="risk-value">中リスク</div>
+          </div>
+          <div class="risk-cell high">
+            <div class="risk-icon">🔐</div>
+            <div class="risk-label">サイバーセキュリティ</div>
+            <div class="risk-value">高リスク</div>
+          </div>
+        </div>
+
+        <div class="main-content" style="margin-top: 2rem">
+          <div class="chart-container">
+            <h4 class="chart-title">リスク管理体制成熟度</h4>
+            <div class="bar-chart">
+              <div class="bar-item">
+                <span class="bar-label bank-mufg">三菱UFJ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 92%;
+                      background: linear-gradient(90deg, #00d4aa, #00b894);
+                    "
+                  >
+                    92点
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-smbc">SMBC</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 89%;
+                      background: linear-gradient(90deg, #00d4aa, #00b894);
+                    "
+                  >
+                    89点
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-mizuho">みずほ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 78%;
+                      background: linear-gradient(90deg, #f39c12, #e67e22);
+                    "
+                  >
+                    78点
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-shizuoka">静岡銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 75%;
+                      background: linear-gradient(90deg, #f39c12, #e67e22);
+                    "
+                  >
+                    75点
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-yokohama">横浜銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 72%;
+                      background: linear-gradient(90deg, #f39c12, #e67e22);
+                    "
+                  >
+                    72点
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <h4 class="chart-title">サイバーセキュリティ投資額（年間）</h4>
+            <div class="bar-chart">
+              <div class="bar-item">
+                <span class="bar-label bank-mufg">三菱UFJ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 100%;
+                      background: linear-gradient(90deg, #ff6b6b, #e74c3c);
+                    "
+                  >
+                    800億円
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-smbc">SMBC</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 75%;
+                      background: linear-gradient(90deg, #ff6b6b, #e74c3c);
+                    "
+                  >
+                    600億円
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-mizuho">みずほ</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 62%;
+                      background: linear-gradient(90deg, #ff6b6b, #e74c3c);
+                    "
+                  >
+                    500億円
+                  </div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <span class="bar-label bank-chiba">千葉銀行</span>
+                <div class="bar-wrapper">
+                  <div
+                    class="bar-fill"
+                    style="
+                      width: 5%;
+                      background: linear-gradient(90deg, #3498db, #2980b9);
+                    "
+                  >
+                    40億円
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI詳細分析セクション -->
+      <div class="ai-analysis-section">
+        <h2 class="section-title">🤖 AI詳細分析レポート</h2>
+
+        <!-- 分析カテゴリタブ -->
+        <div class="analysis-tabs">
+          <button class="analysis-tab active" data-category="strategic">
+            戦略比較
+          </button>
+          <button class="analysis-tab" data-category="financial">
+            財務分析
+          </button>
+          <button class="analysis-tab" data-category="risk">リスク評価</button>
+          <button class="analysis-tab" data-category="esg">ESG・持続性</button>
+          <button class="analysis-tab" data-category="digital">
+            デジタル戦略
+          </button>
+        </div>
+
+        <!-- 戦略比較タブ -->
+        <div class="analysis-content active" id="strategic">
+          <div class="dashboard">
+            <h4>戦略比較分析</h4>
+            <p class="dashboard-subtitle">
+              各銀行の戦略明確度と実現可能性を多角的に評価
+            </p>
+
+            <div class="strategy-grid">
+              <div class="strategy-card">
+                <div class="strategy-header mufg">
+                  <h5>三菱UFJ</h5>
+                  <span class="strategy-score">85/100</span>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div class="metric-row">
+                      <span class="metric-label">戦略明確度</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 88%"></div>
+                      </div>
+                      <span class="metric-score">88%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">実現可能性</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 82%"></div>
+                      </div>
+                      <span class="metric-score">82%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="strategy-card">
+                <div class="strategy-header mizuho">
+                  <h5>みずほ</h5>
+                  <span class="strategy-score">78/100</span>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div class="metric-row">
+                      <span class="metric-label">戦略明確度</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 75%"></div>
+                      </div>
+                      <span class="metric-score">75%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">実現可能性</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 81%"></div>
+                      </div>
+                      <span class="metric-score">81%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="strategy-card">
+                <div class="strategy-header smbc">
+                  <h5>SMBC</h5>
+                  <span class="strategy-score">91/100</span>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div class="metric-row">
+                      <span class="metric-label">戦略明確度</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%"></div>
+                      </div>
+                      <span class="metric-score">92%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">実現可能性</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 90%"></div>
+                      </div>
+                      <span class="metric-score">90%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-cards">
+              <div class="info-card success">
+                <h6>戦略的強み</h6>
+                <p>
+                  SMBCが効率化目標で最も明確。三菱UFJはグローバル展開に優位性
+                </p>
+              </div>
+              <div class="info-card warning">
+                <h6>課題</h6>
+                <p>
+                  みずほのシステム統合リスクが懸念材料。収益目標の実現可能性に疑問
+                </p>
+              </div>
+              <div class="info-card info">
+                <h6>差別化ポイント</h6>
+                <p>各行とも独自戦略を明確化。ESG・DXで差別化図る</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 財務分析タブ -->
+        <div class="analysis-content" id="financial">
+          <div class="dashboard">
+            <h4>財務目標実現可能性分析</h4>
+            <p class="dashboard-subtitle">
+              ROE・収益構造・健全性指標の達成確度を評価
+            </p>
+
+            <div class="strategy-grid">
+              <div class="strategy-card">
+                <div class="strategy-header success">
+                  <h5>ROE目標達成確度</h5>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div class="metric-row">
+                      <span class="metric-label bank-mufg">三菱UFJ (8.0%)</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 85%"></div>
+                      </div>
+                      <span class="metric-score">85%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-mizuho"
+                        >みずほ (8.5%)</span
+                      >
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 72%;
+                            background: linear-gradient(
+                              90deg,
+                              #f39c12,
+                              #e67e22
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">72%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-smbc">SMBC (8.0%)</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 88%"></div>
+                      </div>
+                      <span class="metric-score">88%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-chiba"
+                        >千葉銀行 (4.5%)</span
+                      >
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%"></div>
+                      </div>
+                      <span class="metric-score">92%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="strategy-card">
+                <div class="strategy-header info">
+                  <h5>収益構造分析</h5>
+                </div>
+                <div class="strategy-content">
+                  <div style="margin-bottom: 1.5rem">
+                    <div
+                      style="
+                        color: #e74c3c;
+                        font-weight: 600;
+                        margin-bottom: 0.8rem;
+                      "
+                    >
+                      三菱UFJ (5.8兆円)
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">資金利益</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 45%;
+                            background: linear-gradient(
+                              90deg,
+                              #3498db,
+                              #2980b9
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">45%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">手数料</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 35%;
+                            background: linear-gradient(
+                              90deg,
+                              #e74c3c,
+                              #c0392b
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">35%</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div
+                      style="
+                        color: #2ecc71;
+                        font-weight: 600;
+                        margin-bottom: 0.8rem;
+                      "
+                    >
+                      SMBC (4.2兆円)
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">資金利益</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 42%;
+                            background: linear-gradient(
+                              90deg,
+                              #3498db,
+                              #2980b9
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">42%</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">手数料</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 38%;
+                            background: linear-gradient(
+                              90deg,
+                              #e74c3c,
+                              #c0392b
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">38%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-cards">
+              <div class="info-card success">
+                <h6>強み</h6>
+                <p>
+                  地方銀行の方がROE目標達成確度が高い傾向。地域密着による安定収益構造
+                </p>
+              </div>
+              <div class="info-card warning">
+                <h6>課題</h6>
+                <p>
+                  みずほの野心的目標設定がリスク要因。システム統合コストの影響大
+                </p>
+              </div>
+              <div class="info-card info">
+                <h6>機会</h6>
+                <p>
+                  手数料収益比率向上余地。デジタル化による収益構造転換の可能性
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- リスク評価タブ -->
+        <div class="analysis-content" id="risk">
+          <div class="dashboard">
+            <h4>リスク管理戦略比較</h4>
+            <p class="dashboard-subtitle">
+              信用・オペレーショナル・気候変動リスクの3軸評価
+            </p>
+
+            <div class="strategy-grid">
+              <div class="strategy-card">
+                <div class="strategy-header warning">
+                  <h5>🔒 信用リスク管理</h5>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div class="metric-row">
+                      <span class="metric-label bank-mufg">三菱UFJ</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%"></div>
+                      </div>
+                      <span class="metric-score">92/100</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-mizuho">みずほ</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 78%;
+                            background: linear-gradient(
+                              90deg,
+                              #3498db,
+                              #2980b9
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">78/100</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-smbc">SMBC</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 89%"></div>
+                      </div>
+                      <span class="metric-score">89/100</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-chiba">千葉銀行</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 65%;
+                            background: linear-gradient(
+                              90deg,
+                              #f39c12,
+                              #e67e22
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">65/100</span>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      margin-top: 1rem;
+                      padding: 0.75rem;
+                      background-color: rgba(0, 212, 170, 0.1);
+                      border-radius: 6px;
+                      border-left: 3px solid #00d4aa;
+                    "
+                  >
+                    <div style="color: #00d4aa; font-size: 0.85rem">
+                      ✓ 三菱UFJ: 業界最高水準のAIスコアリング導入
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="strategy-card">
+                <div class="strategy-header info">
+                  <h5>🌡️ 気候変動リスク</h5>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div class="metric-row">
+                      <span class="metric-label bank-mizuho">みずほ</span>
+                      <div class="progress-bar">
+                        <div class="progress-fill" style="width: 95%"></div>
+                      </div>
+                      <span class="metric-score">95/100</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-smbc">SMBC</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 82%;
+                            background: linear-gradient(
+                              90deg,
+                              #3498db,
+                              #2980b9
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">82/100</span>
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label bank-fukuoka">福岡銀行</span>
+                      <div class="progress-bar">
+                        <div
+                          class="progress-fill"
+                          style="
+                            width: 58%;
+                            background: linear-gradient(
+                              90deg,
+                              #f39c12,
+                              #e67e22
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <span class="metric-score">58/100</span>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      margin-top: 1rem;
+                      padding: 0.75rem;
+                      background-color: rgba(52, 152, 219, 0.1);
+                      border-radius: 6px;
+                      border-left: 3px solid #3498db;
+                    "
+                  >
+                    <div style="color: #3498db; font-size: 0.85rem">
+                      ✓ みずほ: 業界最先端のTCFD対応とシナリオ分析
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-cards">
+              <div class="info-card warning">
+                <h6>AI・機械学習活用</h6>
+                <p>三菱UFJ・SMBCが先行。みずほは出遅れだが巻き返し投資を計画</p>
+              </div>
+              <div class="info-card info">
+                <h6>統合リスク管理</h6>
+                <p>地方銀行は規模の制約があるが、アライアンス戦略で補完</p>
+              </div>
+              <div class="info-card warning">
+                <h6>サイバーセキュリティ</h6>
+                <p>全行共通の最重要課題。特に地方銀行は投資余力が限定的</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ESG・持続性タブ -->
+        <div class="analysis-content" id="esg">
+          <div class="dashboard">
+            <h4>ESG・サステナビリティ戦略比較</h4>
+            <p class="dashboard-subtitle">
+              Environment・Social・Governanceの3軸評価とグリーンファイナンス戦略
+            </p>
+
+            <div class="strategy-grid">
+              <div class="strategy-card">
+                <div class="strategy-header success">
+                  <h5>🌍 Environment（環境）</h5>
+                </div>
+                <div class="strategy-content">
+                  <div
+                    style="
+                      margin-bottom: 1rem;
+                      padding: 1rem;
+                      background-color: rgba(52, 152, 219, 0.1);
+                      border-radius: 6px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      <span style="color: #3498db; font-weight: 600"
+                        >みずほ</span
+                      >
+                      <span
+                        style="
+                          padding: 0.2rem 0.6rem;
+                          background-color: #00d4aa;
+                          color: #1a1d23;
+                          border-radius: 12px;
+                          font-size: 0.75rem;
+                          font-weight: bold;
+                        "
+                        >A+</span
+                      >
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">グリーンファイナンス</span>
+                      <span
+                        style="
+                          color: #ff6b6b;
+                          font-weight: 600;
+                          font-size: 0.9rem;
+                        "
+                        >50兆円（2030年）</span
+                      >
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">石炭火力投融資</span>
+                      <span
+                        style="
+                          color: #00d4aa;
+                          font-weight: 600;
+                          font-size: 0.9rem;
+                        "
+                        >2030年ゼロ化</span
+                      >
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      padding: 1rem;
+                      background-color: rgba(231, 76, 60, 0.1);
+                      border-radius: 6px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      <span style="color: #e74c3c; font-weight: 600"
+                        >三菱UFJ</span
+                      >
+                      <span
+                        style="
+                          padding: 0.2rem 0.6rem;
+                          background-color: #3498db;
+                          color: white;
+                          border-radius: 12px;
+                          font-size: 0.75rem;
+                          font-weight: bold;
+                        "
+                        >A</span
+                      >
+                    </div>
+                    <div class="metric-row">
+                      <span class="metric-label">サステナブルファイナンス</span>
+                      <span
+                        style="
+                          color: #fafafa;
+                          font-weight: 600;
+                          font-size: 0.9rem;
+                        "
+                        >35兆円（2030年）</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="strategy-card">
+                <div class="strategy-header info">
+                  <h5>👥 Social（社会）</h5>
+                </div>
+                <div class="strategy-content">
+                  <div style="margin-bottom: 1rem">
+                    <div
+                      style="
+                        color: #fafafa;
+                        font-weight: 600;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      ダイバーシティ推進
+                    </div>
+                    <div
+                      style="
+                        padding: 0.75rem;
+                        background-color: rgba(46, 204, 113, 0.1);
+                        border-radius: 4px;
+                        margin-bottom: 0.5rem;
+                      "
+                    >
+                      <div
+                        style="display: flex; justify-content: space-between"
+                      >
+                        <span
+                          style="
+                            color: #2ecc71;
+                            font-weight: 600;
+                            font-size: 0.85rem;
+                          "
+                          >SMBC</span
+                        >
+                        <span style="color: #d1d5db; font-size: 0.85rem"
+                          >女性管理職比率: 30%（2026年目標）</span
+                        >
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        padding: 0.75rem;
+                        background-color: rgba(155, 89, 182, 0.1);
+                        border-radius: 4px;
+                      "
+                    >
+                      <div
+                        style="display: flex; justify-content: space-between"
+                      >
+                        <span
+                          style="
+                            color: #9b59b6;
+                            font-weight: 600;
+                            font-size: 0.85rem;
+                          "
+                          >横浜銀行</span
+                        >
+                        <span style="color: #d1d5db; font-size: 0.85rem"
+                          >女性管理職比率: 25%</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div
+                      style="
+                        color: #fafafa;
+                        font-weight: 600;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      金融包摂・アクセシビリティ
+                    </div>
+                    <div
+                      style="
+                        padding: 0.75rem;
+                        background-color: rgba(231, 76, 60, 0.1);
+                        border-radius: 4px;
+                      "
+                    >
+                      <div
+                        style="display: flex; justify-content: space-between"
+                      >
+                        <span
+                          style="
+                            color: #e74c3c;
+                            font-weight: 600;
+                            font-size: 0.85rem;
+                          "
+                          >三菱UFJ</span
+                        >
+                        <span style="color: #d1d5db; font-size: 0.85rem"
+                          >デジタル弱者支援: 全店舗対応</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-cards">
+              <div class="info-card success">
+                <h6>業界リーダー</h6>
+                <p>
+                  <strong>みずほ:</strong>
+                  グリーンファイナンス目標50兆円で業界を牽引。TCFD対応も最先端
+                </p>
+              </div>
+              <div class="info-card info">
+                <h6>追随戦略</h6>
+                <p>
+                  <strong>三菱UFJ・SMBC:</strong>
+                  着実な取り組みだが、みずほ比で保守的な目標設定
+                </p>
+              </div>
+              <div class="info-card warning">
+                <h6>地域密着戦略</h6>
+                <p>
+                  <strong>地方銀行:</strong>
+                  地域特性を活かしたESG。規模は小さいが地域密着型の価値創造
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- デジタル戦略タブ -->
+        <div class="analysis-content" id="digital">
+          <div class="dashboard">
+            <h4>デジタル変革戦略比較</h4>
+            <p class="dashboard-subtitle">
+              DX投資規模・人材戦略・技術成熟度の多角的評価
+            </p>
+
+            <div class="strategy-grid">
+              <div class="strategy-card">
+                <div class="strategy-header warning">
+                  <h5>💰 DX投資規模（3年間）</h5>
+                </div>
+                <div class="strategy-content">
+                  <div class="metrics-grid">
+                    <div style="margin-bottom: 1rem">
+                      <div
+                        style="
+                          display: flex;
+                          justify-content: space-between;
+                          align-items: center;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <span style="color: #e74c3c; font-weight: 600"
+                          >三菱UFJ</span
+                        >
+                        <span
+                          style="
+                            color: #00d4aa;
+                            font-weight: bold;
+                            font-size: 1.1rem;
+                          "
+                          >1.8兆円</span
+                        >
+                      </div>
+                      <div class="progress-bar" style="height: 8px">
+                        <div
+                          style="
+                            height: 100%;
+                            width: 100%;
+                            background: linear-gradient(
+                              90deg,
+                              #ff6b6b,
+                              #e74c3c
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <div
+                        style="
+                          color: #d1d5db;
+                          font-size: 0.8rem;
+                          margin-top: 0.3rem;
+                        "
+                      >
+                        システム刷新60%、AI・データ25%、新規事業15%
+                      </div>
+                    </div>
+                    <div style="margin-bottom: 1rem">
+                      <div
+                        style="
+                          display: flex;
+                          justify-content: space-between;
+                          align-items: center;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <span style="color: #2ecc71; font-weight: 600"
+                          >SMBC</span
+                        >
+                        <span
+                          style="
+                            color: #00d4aa;
+                            font-weight: bold;
+                            font-size: 1.1rem;
+                          "
+                          >1.5兆円</span
+                        >
+                      </div>
+                      <div class="progress-bar" style="height: 8px">
+                        <div
+                          style="
+                            height: 100%;
+                            width: 83%;
+                            background: linear-gradient(
+                              90deg,
+                              #ff6b6b,
+                              #e74c3c
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <div
+                        style="
+                          color: #d1d5db;
+                          font-size: 0.8rem;
+                          margin-top: 0.3rem;
+                        "
+                      >
+                        デジタルバンク50%、業務効率化30%、新技術20%
+                      </div>
+                    </div>
+                    <div>
+                      <div
+                        style="
+                          display: flex;
+                          justify-content: space-between;
+                          align-items: center;
+                          margin-bottom: 0.5rem;
+                        "
+                      >
+                        <span style="color: #9b59b6; font-weight: 600"
+                          >横浜銀行</span
+                        >
+                        <span
+                          style="
+                            color: #00d4aa;
+                            font-weight: bold;
+                            font-size: 1.1rem;
+                          "
+                          >600億円</span
+                        >
+                      </div>
+                      <div class="progress-bar" style="height: 8px">
+                        <div
+                          style="
+                            height: 100%;
+                            width: 33%;
+                            background: linear-gradient(
+                              90deg,
+                              #f39c12,
+                              #e67e22
+                            );
+                          "
+                        ></div>
+                      </div>
+                      <div
+                        style="
+                          color: #d1d5db;
+                          font-size: 0.8rem;
+                          margin-top: 0.3rem;
+                        "
+                      >
+                        基幹系更改70%、デジタルチャネル30%
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="strategy-card">
+                <div class="strategy-header info">
+                  <h5>👨‍💻 デジタル人材戦略</h5>
+                </div>
+                <div class="strategy-content">
+                  <div
+                    style="
+                      margin-bottom: 1rem;
+                      padding: 1rem;
+                      background-color: rgba(46, 204, 113, 0.1);
+                      border-radius: 6px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      <span style="color: #2ecc71; font-weight: 600">SMBC</span>
+                      <span
+                        style="
+                          padding: 0.2rem 0.6rem;
+                          background-color: #00d4aa;
+                          color: #1a1d23;
+                          border-radius: 12px;
+                          font-size: 0.75rem;
+                          font-weight: bold;
+                        "
+                        >A+</span
+                      >
+                    </div>
+                    <div
+                      style="
+                        color: #d1d5db;
+                        font-size: 0.85rem;
+                        line-height: 1.4;
+                      "
+                    >
+                      <div><strong>目標:</strong> 1,000名（2026年）</div>
+                      <div>
+                        <strong>特徴:</strong> デジタル人材専用キャリアパス設計
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      margin-bottom: 1rem;
+                      padding: 1rem;
+                      background-color: rgba(231, 76, 60, 0.1);
+                      border-radius: 6px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      <span style="color: #e74c3c; font-weight: 600"
+                        >三菱UFJ</span
+                      >
+                      <span
+                        style="
+                          padding: 0.2rem 0.6rem;
+                          background-color: #3498db;
+                          color: white;
+                          border-radius: 12px;
+                          font-size: 0.75rem;
+                          font-weight: bold;
+                        "
+                        >A</span
+                      >
+                    </div>
+                    <div
+                      style="
+                        color: #d1d5db;
+                        font-size: 0.85rem;
+                        line-height: 1.4;
+                      "
+                    >
+                      <div><strong>目標:</strong> 800名</div>
+                      <div>
+                        <strong>特徴:</strong> グローバルIT人材の積極採用
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      padding: 1rem;
+                      background-color: rgba(243, 156, 18, 0.1);
+                      border-radius: 6px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.75rem;
+                      "
+                    >
+                      <span style="color: #f39c12; font-weight: 600"
+                        >千葉銀行</span
+                      >
+                      <span
+                        style="
+                          padding: 0.2rem 0.6rem;
+                          background-color: #f39c12;
+                          color: white;
+                          border-radius: 12px;
+                          font-size: 0.75rem;
+                          font-weight: bold;
+                        "
+                        >B</span
+                      >
+                    </div>
+                    <div
+                      style="
+                        color: #d1d5db;
+                        font-size: 0.85rem;
+                        line-height: 1.4;
+                      "
+                    >
+                      <div><strong>目標:</strong> 50名</div>
+                      <div><strong>特徴:</strong> 地域に根ざしたIT人材育成</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-cards">
+              <div class="info-card success">
+                <h6>🥇 デジタル先進行</h6>
+                <p>
+                  <strong>SMBC・三菱UFJ:</strong>
+                  全領域で高水準。特にAI活用とインフラで優位
+                </p>
+              </div>
+              <div class="info-card warning">
+                <h6>⚡ 追い上げ組</h6>
+                <p>
+                  <strong>みずほ:</strong> システム統合完了後の巻き返しに期待
+                </p>
+              </div>
+              <div class="info-card info">
+                <h6>🎯 地方銀行戦略</h6>
+                <p>
+                  <strong>横浜・千葉等:</strong>
+                  共同化とニッチ領域での差別化を推進
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- レポート出力セクション -->
+      <div class="report-section">
+        <div class="report-header">
+          <h3>📄 分析レポート出力</h3>
+          <p>選択した銀行の比較分析結果を各種形式でダウンロード</p>
+        </div>
+
+        <div class="download-grid">
+          <button class="download-btn primary">
+            <span class="btn-icon">📈</span>
+            <div class="btn-content">
+              <span class="btn-title">Excel形式</span>
+              <span class="btn-desc">データ分析・加工用</span>
+            </div>
+          </button>
+          <button class="download-btn primary">
+            <span class="btn-icon">📋</span>
+            <div class="btn-content">
+              <span class="btn-title">CSV形式</span>
+              <span class="btn-desc">軽量データ形式</span>
+            </div>
+          </button>
+          <button class="download-btn secondary">
+            <span class="btn-icon">📄</span>
+            <div class="btn-content">
+              <span class="btn-title">PDF形式</span>
+              <span class="btn-desc">印刷・配布用</span>
+            </div>
+          </button>
+          <button class="download-btn secondary">
+            <span class="btn-icon">📊</span>
+            <div class="btn-content">
+              <span class="btn-title">PowerPoint形式</span>
+              <span class="btn-desc">プレゼンテーション用</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // メインタブ切り替え機能
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", function () {
+          // タブのアクティブ状態を切り替え
+          document
+            .querySelectorAll(".tab")
+            .forEach((t) => t.classList.remove("active"));
+          this.classList.add("active");
+
+          // すべてのタブコンテンツを非表示
+          document.querySelectorAll(".tab-content").forEach((content) => {
+            content.classList.remove("active");
+          });
+
+          // 対応するコンテンツを表示
+          const tabName = this.dataset.tab;
+          const contentId = tabName + "-tab";
+          const content = document.getElementById(contentId);
+          if (content) {
+            content.classList.add("active");
+          }
+        });
+      });
+
+      // 銀行カテゴリタブ機能
+      document.querySelectorAll(".category-tab").forEach((tab) => {
+        tab.addEventListener("click", function () {
+          document
+            .querySelectorAll(".category-tab")
+            .forEach((t) => t.classList.remove("active"));
+          this.classList.add("active");
+
+          const category = this.dataset.category;
+          const checkboxes = document.querySelectorAll(".bank-checkbox");
+
+          checkboxes.forEach((checkbox) => {
+            const bank = checkbox.dataset.bank;
+            if (category === "all") {
+              checkbox.checked = true;
+            } else if (category === "mega") {
+              checkbox.checked = ["mufg", "mizuho", "smbc"].includes(bank);
+            } else if (category === "regional") {
+              checkbox.checked = [
+                "chiba",
+                "yokohama",
+                "shizuoka",
+                "fukuoka",
+              ].includes(bank);
+            }
+          });
+          updateSelectionCount();
+        });
+      });
+
+      // チェックボックス変更時の選択数更新
+      function updateSelectionCount() {
+        const checkedBoxes = document.querySelectorAll(
+          ".bank-checkbox:checked"
+        );
+        const count = checkedBoxes.length;
+        document.querySelector(
+          ".selected-count"
+        ).textContent = `選択中: ${count}銀行`;
+      }
+
+      // 銀行選択チェックボックス
+      document.querySelectorAll(".bank-checkbox").forEach((checkbox) => {
+        checkbox.addEventListener("change", updateSelectionCount);
+      });
+
+      // 全解除ボタン
+      document
+        .querySelector(".clear-selection")
+        .addEventListener("click", function () {
+          document.querySelectorAll(".bank-checkbox").forEach((checkbox) => {
+            checkbox.checked = false;
+          });
+          updateSelectionCount();
+        });
+
+      // AI分析タブ切り替え機能
+      document.querySelectorAll(".analysis-tab").forEach((tab) => {
+        tab.addEventListener("click", function () {
+          // タブのアクティブ状態切り替え
+          document
+            .querySelectorAll(".analysis-tab")
+            .forEach((t) => t.classList.remove("active"));
+          this.classList.add("active");
+
+          // コンテンツの表示切り替え
+          document.querySelectorAll(".analysis-content").forEach((content) => {
+            content.classList.remove("active");
+          });
+
+          const category = this.dataset.category;
+          document.getElementById(category).classList.add("active");
+        });
+      });
+
+      // ダウンロードボタンのインタラクション
+      document.querySelectorAll(".download-btn").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          const btnTitle = this.querySelector(".btn-title");
+          const btnDesc = this.querySelector(".btn-desc");
+
+          if (btnTitle && btnDesc) {
+            const originalTitle = btnTitle.textContent;
+            const originalDesc = btnDesc.textContent;
+
+            btnTitle.textContent = "ダウンロード中...";
+            btnDesc.textContent = "処理中";
+
+            setTimeout(() => {
+              btnTitle.textContent = "完了！";
+              btnDesc.textContent = "ダウンロード済み";
+
+              setTimeout(() => {
+                btnTitle.textContent = originalTitle;
+                btnDesc.textContent = originalDesc;
+              }, 2000);
+            }, 1500);
+          }
+        });
+      });
+
+      // 初期化
+      window.addEventListener("load", function () {
+        updateSelectionCount();
+      });
+    </script>
+  </body>
+</html>
