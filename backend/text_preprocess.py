@@ -3,243 +3,189 @@ class BankDocumentProcessor:
         self.session = session
         self.chunk_size = chunk_size
         self.overlap_size = overlap_size
-
-        # 全角スペース対応のセクション検出パターン
         self.section_patterns = [
-            # Markdown見出し（行頭の#）
             (r"^#{1,6}[\s　]+[^\n]+", "markdown_heading"),
-            # 第X章（全角スペース対応）
             (r"^第[０-９一二三四五六七八九十\d]+章[\s　]*[^\n]+", "chapter"),
-            # 数字付き見出し（全角スペース対応、後に日本語が続く場合のみ）
             (
                 r"^[０-９\d]{1,2}[\.\．][\s　]*[ぁ-んァ-ヶー一-龠]+[^\n]*",
                 "numbered_section",
             ),
-            # 数字と全角スペースのパターン
             (
                 r"^[０-９\d]{1,2}[\s　]+[ぁ-んァ-ヶー一-龠]+[^\n]*",
                 "numbered_space_section",
             ),
-            # ローマ数字見出し（全角スペース対応）
             (r"^[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹ]+[\.\．]?[\s　]*[^\n]+", "roman_section"),
-            # 括弧付き数字の見出し（全角スペース対応）
             (
                 r"^[（\(][０-９\d]{1,2}[）\)][\s　]*[ぁ-んァ-ヶー一-龠]+[^\n]*",
                 "parenthesis_section",
             ),
-            # 記号付き見出し（全角スペース対応）
             (r"^[■□▲△●○◆◇][\s　]*[^\n]+", "symbol_heading"),
-            # 【】で囲まれた見出し
             (r"^【[^】]+】", "bracket_heading"),
-            # 全角数字付き見出し（全角スペース対応）
             (r"^[一二三四五六七八九十]{1,3}[\.\．、][\s　]*[^\n]+", "kanji_numbered"),
-            # アルファベット付き見出し（A. B. など）
-            (r"^[A-Zａ-ｚ][\.\．][\s　]*[^\n]+", "alpha_section"),
-            # 丸数字見出し
-            (r"^[①-⑳][\s　]*[^\n]+", "circled_number"),
         ]
 
-    def normalize_spaces(self, text: str) -> str:
-        """全角・半角スペースの正規化"""
-        # 連続する全角・半角スペースを単一スペースに
-        text = re.sub(r"[\s　]+", " ", text)
-        return text.strip()
+    def clean_whitespace(self, text: str) -> str:
+        """無駄な空白を除去する総合的な処理"""
+        if not text:
+            return ""
 
-    def is_valid_section_header(self, text: str, pattern_type: str) -> bool:
-        """見出しとして妥当かチェック（改良版）"""
+        # 1. 改行の正規化（複数の改行を2つまでに制限）
+        text = re.sub(r"\n{3,}", "\n\n", text)
 
-        # スペースを正規化
-        normalized_text = self.normalize_spaces(text)
+        # 2. 行末の空白を除去（全角・半角スペース、タブ）
+        text = re.sub(r"[\s　\t]+\n", "\n", text)
 
-        # 短すぎる場合は除外
-        if len(normalized_text) < 3:
-            return False
+        # 3. 行頭の不要な空白を除去（ただし、インデントは保持）
+        lines = text.split("\n")
+        cleaned_lines = []
 
-        # 数値のみの行は除外（全角スペースを考慮）
-        if re.match(r"^[\d０-９\.\,\s　％%円兆億万千百十]+$", text.strip()):
-            return False
+        for line in lines:
+            # 完全に空白のみの行は空行に
+            if re.match(r"^[\s　\t]+$", line):
+                cleaned_lines.append("")
+            else:
+                # 行頭の連続する空白を適切に処理
+                # インデント（2つ以上の全角スペース）は保持
+                if line.startswith("　　"):
+                    # インデントは保持
+                    cleaned_lines.append(line.rstrip())
+                else:
+                    # それ以外の行頭空白は除去
+                    cleaned_lines.append(line.strip())
 
-        # 金額表現は除外
-        if re.search(r"[\d０-９]+(千|百|十|億|兆|万)?円", text):
-            return False
+        text = "\n".join(cleaned_lines)
 
-        # パーセンテージのみの行は除外
-        if re.match(r"^[\d０-９\.\,\s　]+[％%]$", text.strip()):
-            return False
+        # 4. 連続する全角・半角スペースを1つに統一
+        text = re.sub(r"[\s　]{2,}", " ", text)
 
-        # 日付のみの行は除外
-        if re.match(
-            r"^[\d０-９]{4}年[\d０-９]{1,2}月[\d０-９]{1,2}日$", normalized_text
-        ):
-            return False
+        # 5. 特殊な空白文字を通常の空白に置換
+        # ゼロ幅スペース、ノンブレーキングスペースなど
+        text = re.sub(r"[\u200b\u00a0\u3000]+", " ", text)
 
-        # 数字付き見出しの場合、追加チェック
-        if pattern_type in [
-            "numbered_section",
-            "numbered_space_section",
-            "parenthesis_section",
-        ]:
-            # 数字と記号を除いた日本語部分を抽出
-            japanese_part = re.sub(r"^[\d０-９\(\)（）\.\．\s　]+", "", text)
-            if len(japanese_part) < 4:  # 日本語部分が短すぎる
-                return False
+        # 6. タブを全角スペース2つに変換
+        text = text.replace("\t", "　　")
 
-            # 数値の列挙（1 2 3...）でないかチェック
-            if re.match(r"^[\d０-９\s　]+$", normalized_text):
-                return False
+        # 7. 文末と文頭の空白を除去
+        text = text.strip()
 
-        # タブ文字だけの行は除外
-        if text.strip() == "\t":
-            return False
+        return text
 
-        return True
+    def clean_section_content(self, content: str) -> str:
+        """セクション内容の空白処理"""
+        # 基本的な空白処理
+        content = self.clean_whitespace(content)
+
+        # セクション固有の処理
+        # 箇条書きの整形（・や-の前の空白を統一）
+        content = re.sub(r"\n[\s　]*([・•◦▪▫－―—-])", r"\n\1", content)
+
+        # 番号付きリストの整形
+        content = re.sub(r"\n[\s　]*([０-９\d]+[\.\)）])", r"\n\1", content)
+
+        return content
+
+    def preprocess_document(self, content: str) -> str:
+        """文書全体の前処理"""
+        # 1. 基本的な空白処理
+        content = self.clean_whitespace(content)
+
+        # 2. 特殊文字の正規化
+        # 全角英数字を半角に（オプション）
+        # content = self.normalize_characters(content)
+
+        # 3. 改ページ記号などの除去
+        content = re.sub(r"[\f\v]", "\n", content)  # フォームフィード、垂直タブ
+
+        # 4. ページ番号の除去（オプション）
+        # 例: 単独行の数字（1, 2, 3...）を除去
+        content = re.sub(r"^\s*\d+\s*$", "", content, flags=re.MULTILINE)
+
+        # 5. ヘッダー・フッターの除去パターン（必要に応じて）
+        # 例: 繰り返し出現する行を検出して除去
+
+        return content
 
     def split_document_with_overlap(self, content, bank_name, doc_type, year):
-        """全角スペース対応の文書分割"""
-
-        # 前処理：タブを全角スペースに変換（オプション）
-        content = content.replace("\t", "　　")
+        """空白処理を含む文書分割"""
+        # 前処理
+        content = self.preprocess_document(content)
 
         chunks = []
-        current_section = "はじめに"
+        sections = self.detect_and_split_sections(content)
+        global_page_num = 1
 
-        # セクション検出
-        all_matches = []
-        for pattern, pattern_type in self.section_patterns:
-            for match in re.finditer(pattern, content, re.MULTILINE):
-                matched_text = match.group()
+        for section_idx, section in enumerate(sections):
+            section_title = section["title"]
+            # セクション内容も空白処理
+            section_content = self.clean_section_content(section["content"])
 
-                # 見出しとして妥当かチェック
-                if self.is_valid_section_header(matched_text, pattern_type):
-                    # 見出しテキストを正規化
-                    normalized_title = self.normalize_spaces(matched_text)
-
-                    all_matches.append(
-                        {
-                            "pos": match.start(),
-                            "title": normalized_title,
-                            "original_title": matched_text.strip(),
-                            "type": pattern_type,
-                        }
-                    )
-
-        # 位置順にソート
-        all_matches.sort(key=lambda x: x["pos"])
-
-        # 近接する見出しをマージ
-        filtered_matches = []
-        for i, match in enumerate(all_matches):
-            if i == 0:
-                filtered_matches.append(match)
-            else:
-                prev_match = filtered_matches[-1]
-                distance = match["pos"] - prev_match["pos"]
-
-                # 50文字以内に次の見出しがある場合は、より重要な方を選択
-                if distance < 50:
-                    priority = {
-                        "chapter": 1,
-                        "numbered_section": 2,
-                        "numbered_space_section": 2,
-                        "roman_section": 2,
-                        "markdown_heading": 3,
-                        "symbol_heading": 4,
-                        "bracket_heading": 5,
-                        "parenthesis_section": 6,
-                        "alpha_section": 7,
-                        "kanji_numbered": 8,
-                        "circled_number": 9,
-                    }
-
-                    if priority.get(match["type"], 10) < priority.get(
-                        prev_match["type"], 10
-                    ):
-                        filtered_matches[-1] = match
-                else:
-                    filtered_matches.append(match)
-
-        # セクションを構築（以下同じ）
-        sections = []
-        last_pos = 0
-
-        for match in filtered_matches:
-            if match["pos"] > last_pos:
-                section_content = content[last_pos : match["pos"]]
-                sections.append(
-                    {
-                        "title": current_section,
-                        "content": section_content,
-                        "start": last_pos,
-                    }
-                )
-            current_section = match["title"]
-            last_pos = match["pos"]
-
-        # 最後のセクション
-        if last_pos < len(content):
-            sections.append(
-                {
-                    "title": current_section,
-                    "content": content[last_pos:],
-                    "start": last_pos,
-                }
-            )
-
-        # チャンク分割（オーバーラップあり）
-        page_num = 1
-        for section in sections:
-            section_content = section["content"].strip()
-            if not section_content:
+            # 空白除去後に内容がない場合はスキップ
+            if not section_content or len(section_content.strip()) == 0:
                 continue
 
-            if len(section_content) > self.chunk_size:
-                stride = self.chunk_size - self.overlap_size
-
-                for i in range(0, len(section_content), stride):
-                    start_pos = i
-                    end_pos = min(i + self.chunk_size, len(section_content))
-
-                    if i > 0:
-                        actual_start = max(0, start_pos - self.overlap_size)
-                        chunk_content = section_content[actual_start:end_pos]
-                    else:
-                        chunk_content = section_content[start_pos:end_pos]
-
-                    chunks.append(
-                        {
-                            "doc_id": f"{bank_name}_{doc_type}_{year}_{page_num:04d}",
-                            "bank_name": bank_name,
-                            "document_type": doc_type,
-                            "fiscal_year": year,
-                            "page_number": page_num,
-                            "section_title": section["title"],
-                            "content": chunk_content,
-                            "char_count": len(chunk_content),
-                            "has_overlap": i > 0,
-                            "chunk_start": start_pos,
-                            "chunk_end": end_pos,
-                        }
-                    )
-                    page_num += 1
-
-                    if end_pos >= len(section_content):
-                        break
-            else:
+            if len(section_content) <= self.chunk_size:
                 chunks.append(
                     {
-                        "doc_id": f"{bank_name}_{doc_type}_{year}_{page_num:04d}",
+                        "doc_id": f"{bank_name}_{doc_type}_{year}_{global_page_num:04d}",
                         "bank_name": bank_name,
                         "document_type": doc_type,
                         "fiscal_year": year,
-                        "page_number": page_num,
-                        "section_title": section["title"],
+                        "page_number": global_page_num,
+                        "section_title": section_title,
                         "content": section_content,
                         "char_count": len(section_content),
                         "has_overlap": False,
-                        "chunk_start": 0,
-                        "chunk_end": len(section_content),
+                        "is_section_start": True,
+                        "is_section_end": True,
+                        "section_index": section_idx,
                     }
                 )
-                page_num += 1
+                global_page_num += 1
+            else:
+                # 大きなセクションの分割処理（既存のロジック）
+                section_chunks = self.split_section_with_overlap(
+                    section_content, section_title, section_idx
+                )
+
+                for i, chunk_data in enumerate(section_chunks):
+                    chunks.append(
+                        {
+                            "doc_id": f"{bank_name}_{doc_type}_{year}_{global_page_num:04d}",
+                            "bank_name": bank_name,
+                            "document_type": doc_type,
+                            "fiscal_year": year,
+                            "page_number": global_page_num,
+                            "section_title": section_title,
+                            "content": chunk_data["content"],
+                            "char_count": len(chunk_data["content"]),
+                            "has_overlap": chunk_data["has_overlap"],
+                            "is_section_start": i == 0,
+                            "is_section_end": i == len(section_chunks) - 1,
+                            "section_index": section_idx,
+                            "chunk_in_section": i + 1,
+                            "total_chunks_in_section": len(section_chunks),
+                        }
+                    )
+                    global_page_num += 1
 
         return chunks
+
+    def process_multi_record_document(self, records_df, bank_name, doc_type, year):
+        """複数レコードの処理（空白処理付き）"""
+        sorted_records = records_df.sort("page_number").collect()
+
+        all_chunks = []
+        current_section = "はじめに"
+        last_content_tail = ""
+
+        for idx, record in enumerate(sorted_records):
+            page_num = record["page_number"]
+            # 各ページの内容も空白処理
+            content = self.clean_whitespace(record["content"])
+
+            # 空のページはスキップ
+            if not content or len(content.strip()) == 0:
+                continue
+
+            # 以降は既存のロジック...
+            # オーバーラップ処理など
